@@ -17,7 +17,7 @@ authors = ["andygauge@gmail.com"]
 thanksgivings-core = { path = "crates/core" }
 thanksgivings-db   = { path = "crates/db" }
 thanksgivings-macros = { path = "crates/macros" }
-leptosbook      = "0.2.0"
+leptosbook      = "0.2.1"
 
 # Fundamentals
 uuid       = { version = "1",   features = ["v4", "serde", "js"] }
@@ -34,10 +34,10 @@ dotenvy    = "0.15"
 tokio = { version = "1", features = ["full"] }
 
 # Web / Leptos
-leptos       = { version = "0.9.0-alpha", features = [] }
-leptos_axum  = { version = "0.9.0-alpha" }
-leptos_meta  = { version = "0.9.0-alpha" }
-leptos_router = { version = "0.9.0-alpha" }
+leptos       = { version = "0.9.0-rc1", features = [] }
+leptos_axum  = { version = "0.9.0-rc1" }
+leptos_meta  = { version = "0.9.0-rc1" }
+leptos_router = { version = "0.9.0-rc1" }
 axum         = { version = "0.8", features = ["macros"] }
 tower        = "0.5"
 tower-http   = { version = "0.6", features = ["fs", "compression-gzip"] }

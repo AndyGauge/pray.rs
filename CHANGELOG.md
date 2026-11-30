@@ -2,6 +2,13 @@
 
 All notable changes to pray.rs are recorded here. Dates are in `YYYY-MM-DD`.
 
+## 2026-11-30
+
+### Changed
+- Upgraded Leptos (`leptos`, `leptos_axum`, `leptos_meta`, `leptos_router`)
+  from `0.9.0-alpha` to `0.9.0-rc1`, and `leptosbook` to `0.2.1` (built on
+  Leptos rc1).
+
 ## 2026-09-29
 
 ### Added

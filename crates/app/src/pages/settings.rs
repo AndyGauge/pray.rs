@@ -283,7 +283,7 @@ pub fn SettingsPage() -> impl IntoView {
                                         if let Some(w) = web_sys::window() {
                                             let _ = w.navigator().clipboard().write_text(&raw_copy);
                                             set_copied.set(true);
-                                            leptos::prelude::set_timeout(
+                                            let _ = leptos::prelude::set_timeout(
                                                 move || set_copied.set(false),
                                                 std::time::Duration::from_millis(1500),
                                             );
