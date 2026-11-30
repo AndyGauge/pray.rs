@@ -317,7 +317,7 @@ fn GroupQrLoaded(
                     if let Some(w) = web_sys::window() {
                         let _ = w.navigator().clipboard().write_text(&join_url.get());
                         set_url_copied.set(true);
-                        leptos::prelude::set_timeout(
+                        let _ = leptos::prelude::set_timeout(
                             move || set_url_copied.set(false),
                             std::time::Duration::from_millis(1500),
                         );
