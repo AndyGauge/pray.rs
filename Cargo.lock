@@ -926,7 +926,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2144,7 +2144,7 @@ checksum = "47e1ffaa40ddd1f3ed91f717a33c8c0ee23fff369e3aa8772b9605cc1d22f4c3"
 [[package]]
 name = "mcp-authorization"
 version = "0.3.0"
-source = "git+https://github.com/AndyGauge/mcp_authorization_rust?branch=feat%2Foauth-token-verifier#33da1738b471b3a3aecfd13fe7748a686f11e1a9"
+source = "git+https://github.com/AndyGauge/mcp_authorization_rust?branch=main#f9b7f82b05e94e545a62ae794d485ec477bbaf8a"
 dependencies = [
  "bytes",
  "http 1.4.1",
@@ -2163,7 +2163,7 @@ dependencies = [
 [[package]]
 name = "mcp-authorization-macros"
 version = "0.1.2"
-source = "git+https://github.com/AndyGauge/mcp_authorization_rust?branch=feat%2Foauth-token-verifier#33da1738b471b3a3aecfd13fe7748a686f11e1a9"
+source = "git+https://github.com/AndyGauge/mcp_authorization_rust?branch=main#f9b7f82b05e94e545a62ae794d485ec477bbaf8a"
 dependencies = [
  "proc-macro2",
  "quote",
