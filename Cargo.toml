@@ -56,9 +56,10 @@ tower-sessions-sqlx-store = { version = "0.15", features = ["sqlite"] }
 # WASM
 wasm-bindgen = "0.2"
 
-# MCP authorization
-mcp-authorization        = "0.2"
-mcp-authorization-macros = "0.1"
+# MCP authorization — tracking main ahead of the 0.3.0 release; switch back to
+# `mcp-authorization = "0.3"` once it is published. (The derive is re-exported
+# by mcp-authorization, so the macros crate is not a direct dependency.)
+mcp-authorization = { git = "https://github.com/AndyGauge/mcp_authorization_rust", branch = "main" }
 
 # Crypto
 sha2 = "0.10"
