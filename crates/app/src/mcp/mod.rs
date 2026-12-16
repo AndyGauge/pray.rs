@@ -1,4 +1,6 @@
 #[cfg(feature = "ssr")]
+pub mod auth;
+#[cfg(feature = "ssr")]
 pub mod capabilities;
 #[cfg(feature = "ssr")]
 pub mod handler;

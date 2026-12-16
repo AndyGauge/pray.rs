@@ -2,7 +2,8 @@
 //!
 //! Implements just enough of the MCP authorization spec for claude.ai (a public
 //! PKCE client) to connect with no pre-shared secret:
-//!   - RFC 9728 protected-resource metadata
+//!   - RFC 9728 protected-resource metadata (served by mcp-authorization's
+//!     `MetadataService`, see `mcp::auth`)
 //!   - RFC 8414 authorization-server metadata
 //!   - RFC 7591 dynamic client registration
 //!   - authorization-code grant with PKCE (S256)
@@ -32,15 +33,6 @@ fn base_url() -> String {
 }
 
 // ── Discovery metadata ──────────────────────────────────────────────────────────
-
-/// RFC 9728 — tells the client which authorization server protects `/mcp`.
-pub async fn protected_resource_metadata() -> Response {
-    let base = base_url();
-    Json(json!({
-        "resource": format!("{base}/mcp"),
-        "authorization_servers": [base],
-    })).into_response()
-}
 
 /// RFC 8414 — authorization server metadata (endpoints + capabilities).
 pub async fn authorization_server_metadata() -> Response {
