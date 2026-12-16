@@ -1,6 +1,6 @@
 use axum::{
     extract::Extension,
-    http::{header, HeaderMap, StatusCode},
+    http::{header, StatusCode},
     response::{IntoResponse, Response},
     Json,
 };
@@ -13,64 +13,40 @@ use super::pagination::Pagination;
 use crate::server::AppState;
 use thanksgivings_core::{PostAction, UserId};
 
+use super::auth::{self, McpUser};
 use super::{capabilities::*, tools};
 
 // ── Auth resolution ───────────────────────────────────────────────────────────
 //
-// One endpoint, multiple credential layers. We try, in order:
-//   1. Bearer token → static API key (header-capable clients: Claude Code/Desktop)
-//   2. Bearer token → OAuth access token (claude.ai web, after the OAuth flow)
-//   3. Session cookie → logged-in pray.rs browser tab
-//   4. Anonymous → public read only
-// The first layer that resolves a user wins.
+// One endpoint, multiple credential layers:
+//   1. Bearer token (API key or OAuth access token) → validated by the OAuth
+//      layer in front of this route (`super::auth`), which inserts the
+//      caller's `AuthContext` and `McpUser`. An invalid token never gets here:
+//      the layer answers `401 invalid_token`.
+//   2. Session cookie → logged-in pray.rs browser tab
+//   3. Anonymous → public read only
 
 fn anon() -> (Option<UserId>, AuthContext) {
     (None, AuthContext::new(vec![ReadPublic::NAME]))
 }
 
-async fn caps_for(user_id: UserId, state: &AppState) -> (Option<UserId>, AuthContext) {
-    let has_groups = thanksgivings_db::repository::groups::list_for_user(
-        &state.db.pool, user_id,
-    ).await.map(|g| !g.is_empty()).unwrap_or(false);
-
-    let mut caps = vec![ReadPublic::NAME, ReadOwn::NAME, WriteOwn::NAME, ManageGroups::NAME, Pray::NAME];
-    if has_groups {
-        caps.push(ReadGroup::NAME);
-        caps.push(ShareToGroup::NAME);
-    }
-    (Some(user_id), AuthContext::new(caps))
-}
-
-async fn resolve_auth(headers: &HeaderMap, session: &Session, state: &AppState)
-    -> (Option<UserId>, AuthContext)
-{
-    let bearer = headers
-        .get("authorization")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("Bearer "))
-        .map(|s| s.trim().to_string());
-
-    if let Some(token) = bearer {
-        // Layer 1: static API key.
-        if let Ok(Some(uid)) =
-            thanksgivings_db::repository::api_keys::authenticate(&state.db.pool, &token).await
-        {
-            return caps_for(uid, state).await;
-        }
-        // Layer 2: OAuth access token.
-        if let Ok(Some(uid)) =
-            thanksgivings_db::repository::oauth::authenticate(&state.db.pool, &token).await
-        {
-            return caps_for(uid, state).await;
-        }
+async fn resolve_auth(
+    bearer: Option<(AuthContext, McpUser)>,
+    session: &Session,
+    state: &AppState,
+) -> (Option<UserId>, AuthContext) {
+    // Layer 1: a verified bearer token.
+    if let Some((auth, McpUser(uid))) = bearer {
+        return (Some(uid), auth);
     }
 
-    // Layer 3: browser session cookie.
+    // Layer 2: browser session cookie.
     if let Ok(Some(uid)) = session.get::<UserId>("user_id").await {
-        return caps_for(uid, state).await;
+        let caps = auth::capability_names(uid, &state.db.pool).await;
+        return (Some(uid), AuthContext::new(caps));
     }
 
-    // Layer 4: anonymous.
+    // Layer 3: anonymous.
     anon()
 }
 
@@ -84,15 +60,11 @@ fn mcp_err(id: Value, code: i64, message: &str) -> Value {
     json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
 }
 
-fn base_url() -> String {
-    std::env::var("BASE_URL").unwrap_or_else(|_| "https://pray.rs".to_string())
-}
-
 /// A 401 with the RFC 9728 `WWW-Authenticate` challenge that points OAuth-capable
 /// clients (claude.ai) at our protected-resource metadata, kicking off the flow.
 /// Only capability-gated tools hit this — public read never does.
 fn challenge(id: Value) -> Response {
-    let metadata = format!("{}/.well-known/oauth-protected-resource", base_url());
+    let metadata = auth::resource_metadata_url();
     let www_auth = format!("Bearer resource_metadata=\"{metadata}\"");
     let body = mcp_err(id, -32001, "authentication required");
 
@@ -246,9 +218,11 @@ fn tools_list(auth: &AuthContext) -> Value {
 pub async fn handle(
     Extension(state): Extension<AppState>,
     session: Session,
-    headers: HeaderMap,
+    bearer_auth: Option<Extension<AuthContext>>,
+    bearer_user: Option<Extension<McpUser>>,
     Json(request): Json<Value>,
 ) -> Response {
+    let bearer = bearer_auth.zip(bearer_user).map(|(Extension(a), Extension(u))| (a, u));
     let id     = request.get("id").cloned().unwrap_or(Value::Null);
     let method = request["method"].as_str().unwrap_or("");
     let params = request.get("params").cloned().unwrap_or(json!({}));
@@ -261,12 +235,12 @@ pub async fn handle(
         }))).into_response(),
 
         "tools/list" => {
-            let (_, auth) = resolve_auth(&headers, &session, &state).await;
+            let (_, auth) = resolve_auth(bearer, &session, &state).await;
             Json(mcp_ok(id, tools_list(&auth))).into_response()
         }
 
         "tools/call" => {
-            let (user_id, auth) = resolve_auth(&headers, &session, &state).await;
+            let (user_id, auth) = resolve_auth(bearer, &session, &state).await;
             let tool = params["name"].as_str().unwrap_or("");
             let args = params.get("arguments").cloned().unwrap_or(json!({}));
             let pool = &state.db.pool;

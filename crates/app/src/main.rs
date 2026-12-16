@@ -105,6 +105,7 @@ async fn group_qr_svg_handler(
 #[tokio::main]
 async fn main() {
     use axum::Router;
+    use mcp_authorization::oauth::OAuthLayer;
     use leptos::prelude::*;
     use leptos_axum::{generate_route_list, LeptosRoutes};
     use std::sync::Arc;
@@ -151,11 +152,15 @@ async fn main() {
     let routes     = generate_route_list(App);
 
     use app::oauth_server;
+    // Bearer tokens (API keys and our own OAuth access tokens) are validated
+    // by mcp-authorization's OAuth layer in front of /mcp.
+    let mcp_oauth = app::mcp::auth::oauth_config(app_state.db.pool.clone());
     let router = Router::new()
-        .route("/mcp", axum::routing::post(app::mcp::handler::handle))
+        .route("/mcp", axum::routing::post(app::mcp::handler::handle)
+            .layer(OAuthLayer::new(mcp_oauth.clone())))
         // OAuth 2.1 authorization server for the MCP endpoint.
-        .route("/.well-known/oauth-protected-resource",
-            axum::routing::get(oauth_server::protected_resource_metadata))
+        .route_service("/.well-known/oauth-protected-resource",
+            app::mcp::auth::metadata_service(&mcp_oauth))
         .route("/.well-known/oauth-authorization-server",
             axum::routing::get(oauth_server::authorization_server_metadata))
         .route("/register",  axum::routing::post(oauth_server::register))
